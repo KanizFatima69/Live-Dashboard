@@ -1,0 +1,16 @@
+# ===== Orbitra ISS Tracker settings =====
+# 1)API link
+API_URL=https://api.wheretheiss.at/v1/satellites/25544
+# 2) API key 
+API_KEY=
+# 3) Dashboard name
+USER_NAME=Kaniz Fatima
+# 4) Distance 
+HOME_NAME=Lahore
+HOME_LAT=31.5204
+HOME_LON=74.3587
+# 5) Port and refresh time in (milliseconds). API rate limit
+PORT=3000
+REFRESH_MS=5000
+
+USE_MOCK=false
