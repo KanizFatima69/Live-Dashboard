@@ -1,5 +1,6 @@
 // app.js - Orbitra dashboard logic (runs in the browser)
 const $ = id => document.getElementById(id);
+const api = name => location.pathname === "/" ? "/api/" + name : "api.php?r=" + name;
 const KM_TO_MI = 0.621371;
 let unit = "km", paused = false, last = null, lastAt = 0, nextAt = 0, refreshMs = 5000;
 let home = { name: "Home", lat: 0, lon: 0 };
@@ -49,7 +50,7 @@ function render() {
 async function poll() {
   if (!paused) {
     try {
-      const r = await fetch("/api/iss", { cache: "no-store" }), d = await r.json();
+      const r = await fetch(api("iss"), { cache: "no-store" }), d = await r.json();
       if (!r.ok) throw new Error(d.error || "Server error");
       last = d; lastAt = Date.now();
       trail.push([d.lat, d.lon]); if (trail.length > 90) trail.shift();
@@ -134,7 +135,7 @@ function setPoint() {
 $("send").onclick = setPoint; $("pin").onkeydown = e => { if (e.key === "Enter") setPoint(); };
 
 // ---------- start ----------
-fetch("/api/config").then(r => r.json()).then(c => {
+fetch(api("config")).then(r => r.json()).then(c => {
   refreshMs = c.refreshMs; home = c.home; $("rf").textContent = refreshMs / 1000;
   $("me").textContent = c.userName;
 }).catch(() => {}).finally(() => { poll(); setTimeout(links, 100); });

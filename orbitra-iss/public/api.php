@@ -40,13 +40,37 @@ if ($route === "iss") {
       "vis" => sin($p * 1.3) > 0 ? "daylight" : "eclipsed", "footprint" => 4500, "ts" => time()]);
     exit;
   }
-  $url = $env["API_URL"] ?? "";
-  $ctx = stream_context_create(["http" => ["header" => "User-Agent: Orbitra/1.0\r\nAccept: application/json\r\n", "timeout" => 8]]);
-  $raw = $url ? @file_get_contents($url, false, $ctx) : false;
+  $url = $env["API_URL"] ?? "https://api.wheretheiss.at/v1/satellites/25544";
+  $raw = false; $why = "";
+
+  // try 1: cURL (works on most XAMPP setups)
+  // SSL check is switched off because XAMPP on older Macs often has no certificate bundle (fine for a local project)
+  if (function_exists("curl_init")) {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_FOLLOWLOCATION => true,
+      CURLOPT_USERAGENT => "Orbitra/1.0", CURLOPT_SSL_VERIFYPEER => false, CURLOPT_SSL_VERIFYHOST => 0]);
+    $raw = curl_exec($ch);
+    if ($raw === false) $why = "curl: " . curl_error($ch);
+    curl_close($ch);
+  } else {
+    $why = "curl is not enabled in PHP";
+  }
+
+  // try 2: file_get_contents
+  if (!$raw) {
+    $ctx = stream_context_create([
+      "http" => ["header" => "User-Agent: Orbitra/1.0\r\n", "timeout" => 10],
+      "ssl" => ["verify_peer" => false, "verify_peer_name" => false]
+    ]);
+    $raw = @file_get_contents($url, false, $ctx);
+    if ($raw === false) { $e = error_get_last(); $why .= " | file_get_contents: " . ($e["message"] ?? "failed"); }
+  }
+
   $d = $raw ? json_decode($raw, true) : null;
   if (!$d || !isset($d["latitude"])) {
     http_response_code(502);
-    echo json_encode(["error" => "Could not get data from the ISS API (check internet and API_URL in .env)"]);
+    echo json_encode(["error" => "Could not get data from the ISS API (check internet and API_URL in .env)",
+      "detail" => $why !== "" ? $why : substr((string)$raw, 0, 150)]);
     exit;
   }
   echo json_encode(["source" => "live", "lat" => $d["latitude"], "lon" => $d["longitude"], "alt" => $d["altitude"],
