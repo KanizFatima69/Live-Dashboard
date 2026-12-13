@@ -67,3 +67,92 @@ nav s{text-decoration:none;margin-right:6px;font-size:12px}
 .dd{display:flex;justify-content:space-between;align-items:center}.dd em{font-style:normal;color:var(--mu)}.bigv{font-size:18px;font-weight:700;color:#c9bcff}.bigv small{font-size:10px;color:var(--mu);font-weight:400}
 .btn{background:#1d1d29;border:1px solid #2b2b3a;border-radius:8px;text-align:center;padding:9px;font-size:11px;color:#cfcfe0;margin-bottom:6px}
 .prev label{margin:10px 0 4px}.prev label:first-child{margin-top:0}.prev p{margin-bottom:0}
+
+/* history table + filters */
+.n-hist{grid-column:1/-1;grid-row:3;margin-top:6px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;margin-bottom:12px}
+.filters label{margin:0 0 4px}.filters select,.filters input[type=text]{width:100%;background:#1d1d29;border:1px solid #2b2b3a;border-radius:6px;color:var(--tx);padding:7px 8px;font-size:11px;outline:0}
+.filters input[type=range]{width:100%;accent-color:var(--pur)}
+.ct{font-size:11px;color:var(--mu)}.ct b{color:var(--tx)}
+.dl{margin-top:6px;background:linear-gradient(135deg,var(--pur),var(--pur2));border:0;color:#fff;padding:6px 12px;border-radius:8px;font-size:11px;cursor:pointer}
+.hwrap{max-height:250px;overflow:auto;border:1px solid #2b2b3a;border-radius:8px}
+.hwrap table{width:100%;min-width:560px;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+.hwrap th{position:sticky;top:0;background:#1d1d29;color:var(--mu);text-align:left;font-weight:600;font-size:10.5px;padding:7px 10px}
+.hwrap td{padding:7px 10px;border-top:1px solid #1e1e2a}.hwrap .chip{margin:0}
+tr.enter td{animation:rowIn .8s ease}@keyframes rowIn{from{background:rgba(139,107,255,.4)}to{background:transparent}} 
+
+
+/* ===== HISTORY & STATUS THEME ===== */
+
+/* History panel */
+.n-hist .card,
+.n-status .card {
+    background: #14141c;
+    border: 1px solid #262633;
+    border-radius: 12px;
+    color: #e9e9f2;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45),
+                0 0 0 1px rgba(139,107,255,.05);
+}
+
+/* Input fields and dropdowns */
+.n-hist input,
+.n-hist select,
+.n-status input,
+.n-status select {
+    background: #1d1d29 !important;
+    color: #e9e9f2 !important;
+    border: 1px solid #2b2b3a !important;
+    border-radius: 6px;
+    padding: 7px 8px;
+    outline: none;
+}
+
+/* Purple focus effect */
+.n-hist input:focus,
+.n-hist select:focus,
+.n-status input:focus,
+.n-status select:focus {
+    border-color: #8b6bff !important;
+    box-shadow: 0 0 8px rgba(139,107,255,.25);
+}
+
+/* History table */
+.n-hist table {
+    background: #14141c;
+    color: #e9e9f2;
+}
+
+.n-hist th {
+    background: #1d1d29 !important;
+    color: #b9b9cc !important;
+}
+
+.n-hist td {
+    color: #e9e9f2;
+    border-color: #262633 !important;
+}
+
+/* Purple buttons */
+.n-hist button,
+.n-status button {
+    background: linear-gradient(135deg, #8b6bff, #6d4aff);
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 7px 12px;
+    cursor: pointer;
+}
+
+/* Status badges */
+.n-status .chip.p,
+.n-hist .chip.p {
+    background: rgba(139,107,255,.16);
+    color: #b6a3ff;
+}
+
+/* Hover effects */
+.n-hist .card:hover,
+.n-status .card:hover {
+    border-color: rgba(139,107,255,.55);
+}

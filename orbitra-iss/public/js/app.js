@@ -1,10 +1,11 @@
 // app.js - Orbitra dashboard logic (runs in the browser)
 const $ = id => document.getElementById(id);
+// Node server serves the page at "/", XAMPP (Apache + PHP) serves it from a folder, so pick the right API address
 const api = name => location.pathname === "/" ? "/api/" + name : "api.php?r=" + name;
 const KM_TO_MI = 0.621371;
 let unit = "km", paused = false, last = null, lastAt = 0, nextAt = 0, refreshMs = 5000;
 let home = { name: "Home", lat: 0, lon: 0 };
-const trail = [], t0 = Date.now();
+const trail = [], history = [], t0 = Date.now();
 
 // ---------- helpers ----------
 function haversine(a, b, c, d) {                       // distance between two points on earth (km)
@@ -54,9 +55,14 @@ async function poll() {
       if (!r.ok) throw new Error(d.error || "Server error");
       last = d; lastAt = Date.now();
       trail.push([d.lat, d.lon]); if (trail.length > 90) trail.shift();
+      const when = d.ts ? d.ts * 1000 : Date.now();
+      if (!history.length || history[history.length - 1].t !== when) {          // keep every new reading
+        history.push({ t: when, lat: d.lat, lon: d.lon, alt: d.alt, vel: d.vel, vis: d.vis });
+        if (history.length > 500) history.shift();
+      }
       $("dot").className = d.source === "mock" ? "mock" : "";
       $("status").textContent = d.source === "mock" ? "Mock data" : "Live";
-      render();
+      render(); renderHistory(true);
     } catch (e) { $("dot").className = "off"; $("status").textContent = "Problem: " + e.message; }
   }
   nextAt = Date.now() + refreshMs; setTimeout(poll, refreshMs);
@@ -119,11 +125,47 @@ setInterval(() => {
   const sec = Math.ceil(left / 1000), ago = Math.floor((now - lastAt) / 1000);
   $("corner").innerHTML = "Lat " + (last ? last.lat.toFixed(2) : "-") + "<br>Lon " + (last ? last.lon.toFixed(2) : "-") + "<br>Next " + (paused ? "paused" : sec + "s");
   ["a1", "a2", "a3"].forEach(id => $(id).textContent = last ? ago + "s ago" : "-");
+  if ($("fTime").value !== "0") renderHistory(false);                               // old rows drop out of "last N minutes"
   $("c3").textContent = ((now - t0) / 1000 / 5520).toFixed(3) + " orbits";
 }, 1000);
 
+// ---------- history table + filters ----------
+function filtered() {                                  // apply all 4 filters, newest reading first
+  const vis = $("fVis").value, mins = Number($("fTime").value), minAlt = Number($("fAlt").value);
+  const q = $("fQ").value.trim().toLowerCase(), now = Date.now();
+  return history.filter(r => {
+    if (vis !== "all" && r.vis !== vis) return false;
+    if (mins && now - r.t > mins * 60000) return false;
+    if (r.alt < minAlt) return false;
+    if (q && !(new Date(r.t).toLocaleTimeString() + " " + r.lat.toFixed(2) + " " + r.lon.toFixed(2)).toLowerCase().includes(q)) return false;
+    return true;
+  }).reverse();
+}
+function renderHistory(isNew) {
+  const rows = filtered(), tb = $("hBody");
+  $("fAltV").textContent = $("fAlt").value;
+  $("fCount").textContent = rows.length; $("fTotal").textContent = history.length;
+  tb.innerHTML = "";
+  rows.slice(0, 50).forEach((r, i) => {
+    const tr = document.createElement("tr"); if (isNew && i === 0) tr.className = "enter";
+    const chip = r.vis === "daylight" ? "y" : r.vis === "eclipsed" ? "p" : "g";
+    tr.innerHTML = "<td>" + new Date(r.t).toLocaleTimeString() + "</td><td>" + r.lat.toFixed(3) + "</td><td>" + r.lon.toFixed(3) +
+      "</td><td>" + f(r.alt).toFixed(1) + " " + unit + "</td><td>" + Math.round(f(r.vel)).toLocaleString() + (unit === "km" ? " km/h" : " mph") +
+      '</td><td><span class="chip ' + chip + '">' + r.vis + "</span></td>";
+    tb.appendChild(tr);
+  });
+  if (!rows.length) tb.innerHTML = '<tr><td colspan="6" style="color:var(--mu)">No readings match these filters yet.</td></tr>';
+}
+["fVis", "fTime", "fAlt", "fQ"].forEach(id => $(id).addEventListener("input", () => renderHistory(false)));
+$("fDl").onclick = () => {                             // download the filtered rows as a CSV file
+  const csv = "time,latitude,longitude,altitude_km,velocity_kmh,visibility\n" +
+    filtered().reverse().map(r => [new Date(r.t).toISOString(), r.lat, r.lon, r.alt, r.vel, r.vis].join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "iss-readings.csv"; a.click();
+};
+
 // ---------- controls ----------
-$("unit").onchange = e => { unit = e.target.value; render(); };
+$("unit").onchange = e => { unit = e.target.value; render(); renderHistory(false); };
 $("pause").onclick = () => { paused = !paused; $("pause").innerHTML = paused ? "&#9654;" : "&#10073;&#10073;"; $("status").textContent = paused ? "Paused" : "Live"; };
 $("clear").onclick = () => { trail.length = 0; if (last) trail.push([last.lat, last.lon]); };
 $("center").onclick = links;
