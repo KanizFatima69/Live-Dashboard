@@ -20,12 +20,12 @@ $route = $_GET["r"] ?? "";
 // ---- /api.php?r=config ----
 if ($route === "config") {
   echo json_encode([
-    "userName" => $env["USER_NAME"] ?? "Student",
+    "userName" => $env["USER_NAME"] ?? "Kaniz Fatima",
     "refreshMs" => ((int)($env["REFRESH_MS"] ?? 5000)) ?: 5000,
     "home" => [
-      "name" => $env["HOME_NAME"] ?? "Home",
-      "lat" => (float)($env["HOME_LAT"] ?? 0),
-      "lon" => (float)($env["HOME_LON"] ?? 0)
+      "name" => $env["HOME_NAME"] ?? "Lahore",
+      "lat" => (float)($env["HOME_LAT"] ?? 31.5204),
+      "lon" => (float)($env["HOME_LON"] ?? 74.3587)
     ]
   ]);
   exit;

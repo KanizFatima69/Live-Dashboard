@@ -24,10 +24,11 @@ async function getIss() {
       alt: 420 + Math.sin(p * 3) * 3, vel: 27600 + Math.sin(p * 2) * 40, vis: Math.sin(p * 1.3) > 0 ? "daylight" : "eclipsed",
       footprint: 4500, ts: Math.floor(Date.now() / 1000) };
   }
-  if (!E.API_URL) throw new Error("API_URL is empty in .env");
+  // no .env needed: if API_URL is missing we use the free public ISS API
+  const API_URL = E.API_URL || "https://api.wheretheiss.at/v1/satellites/25544";
   const h = { "User-Agent": E.USER_AGENT || "Orbitra/1.0", Accept: "application/json" };
   if (E.API_KEY) h.Authorization = "Bearer " + E.API_KEY;
-  const r = await fetch(E.API_URL, { headers: h });
+  const r = await fetch(API_URL, { headers: h });
   if (!r.ok) throw new Error("API status " + r.status);
   const d = await r.json();
   return { lat: d.latitude, lon: d.longitude, alt: d.altitude, vel: d.velocity,
@@ -39,8 +40,8 @@ const json = (res, c, o) => { res.writeHead(c, { "Content-Type": "application/js
 
 http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
-  if (u.pathname === "/api/config") return json(res, 200, { userName: E.USER_NAME || "Student", refreshMs: REFRESH_MS,
-    home: { name: E.HOME_NAME || "Home", lat: Number(E.HOME_LAT) || 0, lon: Number(E.HOME_LON) || 0 } });
+  if (u.pathname === "/api/config") return json(res, 200, { userName: E.USER_NAME || "Kaniz Fatima", refreshMs: REFRESH_MS,
+    home: { name: E.HOME_NAME || "Lahore", lat: Number(E.HOME_LAT) || 31.5204, lon: Number(E.HOME_LON) || 74.3587 } });
   if (u.pathname === "/api/iss") {
     try { return json(res, 200, { source: MOCK ? "mock" : "live", ...(await getIss()) }); }
     catch (e) { console.error(e.message); return json(res, 502, { error: e.message }); }
